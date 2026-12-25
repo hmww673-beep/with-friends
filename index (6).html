@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مع الأصدقاء</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@700&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--p:#5b3fd1;--y:#ffc145;--bg:#fff;--fg:#211a3d;--soft:#f0edfb}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#17132a;--fg:#f3f1ff;--soft:#2a2347}}
+*{box-sizing:border-box;margin:0;font:inherit}
+html,body{height:100%}
+body{font-family:Tajawal,sans-serif;background:var(--bg);color:var(--fg)}
+#app{height:100%;max-width:520px;margin:auto;display:flex;flex-direction:column}
+header{background:var(--p);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;gap:10px;align-items:center;border-bottom:5px solid var(--y)}
+h1{font:700 1.5rem 'Baloo Bhaijaan 2',sans-serif;flex:1}
+main{flex:1;overflow:auto;padding:12px}
+input{width:100%;padding:12px;border:2px solid var(--soft);border-radius:12px;background:var(--bg);color:var(--fg)}
+button{background:var(--y);color:#211a3d;border:0;border-radius:12px;padding:10px 16px;font-weight:700;cursor:pointer}
+.col{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--soft)}
+.row div{flex:1;min-width:0}
+.row p{opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av{width:46px;height:46px;border-radius:50%;background:var(--y);object-fit:cover;display:grid;place-items:center;color:#211a3d;font-weight:700;flex:none}
+.m{max-width:80%;width:fit-content;padding:8px 12px;border-radius:16px;margin:6px 0;background:var(--soft);white-space:pre-wrap;overflow-wrap:anywhere}
+.me{background:var(--p);color:#fff;margin-inline-start:auto}
+.m small{display:block;opacity:.7;font-size:.7rem}
+footer{display:flex;gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
+</style></head><body><div id="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// حط بيانات مشروعك هنا
+const URL_ = 'https://cxoyxsysznklavaiywnh.supabase.co';
+const KEY = 'sb_publishable_sF0kdJar-qZ30jyOIK068g_2n_8s182';
+
+const app = document.getElementById('app');
+if (!URL_.startsWith('http')) { app.textContent = 'ضيف رابط ومفتاح Supabase في ملف index.html'; throw 0; }
+const db = supabase.createClient(URL_, KEY);
+let me = null, peer = null, channel = null, turn = 0;
+
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const avatar = p => p.avatar_url ? el('img', {className:'av', src:p.avatar_url, alt:''}) : el('span', {className:'av'}, p.username[0]);
+const time = t => new Date(t).toLocaleString('ar-EG', new Date(t).toDateString() === new Date().toDateString() ? {timeStyle:'short'} : {day:'numeric', month:'short'});
+const check = r => { if (r.error) { alert('حصلت مشكلة: ' + r.error.message); throw r.error; } return r.data; };
+
+function authScreen(signup) {
+  const email = el('input', {type:'email', placeholder:'الإيميل'});
+  const pass = el('input', {type:'password', placeholder:'كلمة السر (٦ حروف على الأقل)'});
+  const name = el('input', {placeholder:'اسم المستخدم (٣ لـ٢٠ حرف، من غير مسافات)'});
+  const pic = el('input', {type:'file', accept:'image/*'});
+  const go = el('button', {textContent: signup ? 'إنشاء الحساب' : 'دخول'});
+  go.onclick = async () => {
+    go.disabled = true;
+    const cred = {email: email.value.trim(), password: pass.value};
+    const r = signup
+      ? await db.auth.signUp({...cred, options:{data:{username: name.value.trim().toLowerCase()}}})
+      : await db.auth.signInWithPassword(cred);
+    go.disabled = false;
+    if (r.error) return alert((signup ? 'التسجيل فشل. ممكن اسم المستخدم متاخد أو البيانات غلط.\n' : 'الدخول فشل. راجع الإيميل وكلمة السر.\n') + r.error.message);
+    if (!r.data.session) return alert('أكد الإيميل وبعدين سجل دخول');
+    const file = pic.files[0];
+    if (signup && file) {
+      const path = r.data.user.id + '/' + Date.now();
+      check(await db.storage.from('avatars').upload(path, file));
+      check(await db.from('profiles').update({avatar_url: db.storage.from('avatars').getPublicUrl(path).data.publicUrl}).eq('id', r.data.user.id));
+    }
+    start(r.data.user);
+  };
+  const swap = el('button', {textContent: signup ? 'عندي حساب' : 'حساب جديد', onclick: () => authScreen(!signup)});
+  app.replaceChildren(el('header', {}, el('h1', {textContent:'مع الأصدقاء'})),
+    el('main', {className:'col'}, email, pass, ...(signup ? [name, el('label', {}, 'صورتك الشخصية', pic)] : []), go, swap));
+}
+
+async function home() {
+  peer = null; const t = ++turn;
+  const links = check(await db.from('friendships').select('*, a:profiles!from_id(*), b:profiles!to_id(*)'));
+  const rows = await Promise.all(links.map(async f => {
+    const p = f.from_id === me.id ? f.b : f.a;
+    const last = f.status === 'accepted' ? check(await db.from('messages').select('body,created_at')
+      .or(`sender_id.eq.${p.id},receiver_id.eq.${p.id}`).order('id', {ascending:false}).limit(1))[0] : null;
+    return {f, p, last};
+  }));
+  if (t !== turn) return;
+  rows.sort((x, y) => (y.last?.created_at || '').localeCompare(x.last?.created_at || ''));
+  const q = el('input', {placeholder:'اسم المستخدم بتاع صاحبك'});
+  const find = el('button', {textContent:'ابعت طلب'});
+  find.onclick = async () => {
+    const p = check(await db.from('profiles').select('id').eq('username', q.value.trim().toLowerCase()).maybeSingle());
+    if (!p || p.id === me.id) return alert('مفيش مستخدم بالاسم ده');
+    const r = await db.from('friendships').insert({to_id: p.id});
+    alert(r.error ? 'فيه طلب أو صداقة بينكم بالفعل' : 'الطلب اتبعت');
+    home();
+  };
+  const list = rows.map(({f, p, last}) => {
+    const sub = f.status === 'accepted' ? (last?.body || 'ابدأوا الكلام') : f.to_id === me.id ? 'بعتلك طلب صداقة' : 'مستني الموافقة';
+    const row = el('section', {className:'row'}, avatar(p), el('div', {}, el('b', {textContent:p.username}), el('p', {textContent:sub})));
+    if (last) row.append(el('small', {textContent:time(last.created_at)}));
+    if (f.status === 'accepted') { row.tabIndex = 0; row.onclick = () => chat(p); row.onkeydown = e => e.key === 'Enter' && chat(p); }
+    else if (f.to_id === me.id) row.append(el('button', {textContent:'قبول', onclick: async () => { check(await db.from('friendships').update({status:'accepted'}).eq('id', f.id)); home(); }}));
+    return row;
+  });
+  const typed = app.querySelector('#q')?.value; q.id = 'q'; q.value = typed || '';
+  app.replaceChildren(el('header', {}, el('h1', {textContent:'محادثاتي'}), el('button', {textContent:'خروج', onclick: async () => { await db.removeChannel(channel); await db.auth.signOut(); me = null; turn++; authScreen(); }})),
+    el('main', {}, el('div', {className:'row'}, q, find), ...(list.length ? list : [el('p', {textContent:'ابحث عن صاحبك باسم المستخدم وابعتله طلب.'})])));
+}
+
+async function chat(p) {
+  peer = p; turn++;
+  const box = el('main', {id:'box'});
+  const text = el('input', {placeholder:'اكتب رسالة', maxLength:2000});
+  const send = el('button', {textContent:'إرسال'});
+  send.onclick = async () => {
+    const body = text.value.trim(); if (!body) return;
+    text.value = '';
+    const r = await db.from('messages').insert({receiver_id:p.id, body});
+    if (r.error) { text.value = body; alert('الرسالة ما اتبعتتش'); } else loadMessages();
+  };
+  text.onkeydown = e => e.key === 'Enter' && send.onclick();
+  app.replaceChildren(el('header', {}, el('button', {textContent:'رجوع', onclick:home}), avatar(p), el('h1', {textContent:p.username})), box, el('footer', {}, text, send));
+  loadMessages();
+}
+
+async function loadMessages() {
+  const p = peer; if (!p) return;
+  const data = check(await db.from('messages').select('*').or(`sender_id.eq.${p.id},receiver_id.eq.${p.id}`).order('id', {ascending:false}).limit(200));
+  const box = document.getElementById('box');
+  if (peer !== p || !box) return;
+  box.replaceChildren(...data.reverse().map(m => el('div', {className:'m' + (m.sender_id === me.id ? ' me' : '')}, m.body, el('small', {textContent:time(m.created_at)}))));
+  box.scrollTop = box.scrollHeight;
+}
+
+const refresh = () => me && (peer ? loadMessages() : home());
+function start(user) {
+  if (me) return;
+  me = user;
+  channel = db.channel('live').on('postgres_changes', {event:'*', schema:'public'}, refresh).subscribe(s => s === 'SUBSCRIBED' && refresh());
+  home();
+}
+document.addEventListener('visibilitychange', () => !document.hidden && refresh());
+db.auth.getSession().then(({data}) => data.session ? start(data.session.user) : authScreen());
+</script></body></html>
