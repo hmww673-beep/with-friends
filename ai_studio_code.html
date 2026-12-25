@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#5b3fd1" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>مع الأصدقاء</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --primary: #5b3fd1;
+      --primary-dark: #472db5;
+      --primary-soft: #f2eeff;
+      --accent: #ffc145;
+      --accent-dark: #e5a92f;
+      --bg: #f7f6fb;
+      --surface: #ffffff;
+      --text: #1f1a36;
+      --muted: #76708f;
+      --border: #e8e4f5;
+      --danger: #e5484d;
+      --success: #1b9e5a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      background: #ebe7f8;
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 460px;
+      height: 100dvh;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 12px 40px rgba(31, 26, 54, 0.14);
+    }
+
+    @media (min-width: 520px) {
+      .app-shell {
+        height: 92dvh;
+        max-height: 820px;
+        border-radius: 26px;
+        border: 1px solid var(--border);
+      }
+    }
+
+    .hidden { display: none !important; }
+
+    /* Config Warning */
+    .config-banner {
+      background: var(--accent);
+      color: var(--text);
+      padding: 12px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    /* Buttons & Inputs */
+    .btn {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 18px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-accent { background: var(--accent); color: var(--text); }
+    .btn-accent:hover { background: var(--accent-dark); }
+    .btn-soft { background: var(--primary-soft); color: var(--primary); }
+    .btn-danger-soft { background: #fdecec; color: var(--danger); }
+    .btn-sm { padding: 7px 13px; font-size: 13px; border-radius: 10px; }
+    .btn-full { width: 100%; }
+
+    .input-group { margin-bottom: 14px; }
+    .input-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+    .input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+      font-family: inherit;
+      font-size: 15px;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .input:focus { border-color: var(--primary); }
+
+    /* Avatar */
+    .avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 18px;
+      border: 2px solid var(--border);
+    }
+    .avatar-sm { width: 38px; height: 38px; font-size: 15px; }
+    .avatar-lg { width: 84px; height: 84px; font-size: 30px; border: 3px solid var(--accent); }
+
+    /* Auth Screen */
+    .auth-screen {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: linear-gradient(180deg, var(--primary) 0%, #482db8 38%, var(--bg) 38.2%);
+    }
+
+    .brand-header {
+      text-align: center;
+      color: #fff;
+      margin-bottom: 22px;
+    }
+    .brand-logo {
+      width: 66px;
+      height: 66px;
+      margin: 0 auto 10px;
+      background: var(--accent);
+      color: var(--primary);
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.18);
+    }
+    .brand-header h1 { font-size: 26px; font-weight: 800; }
+    .brand-header p { font-size: 13px; opacity: 0.9; }
+
+    .auth-card {
+      background: var(--surface);
+      border-radius: 22px;
+      padding: 22px 18px;
+      box-shadow: 0 10px 30px rgba(31, 26, 54, 0.08);
+      border: 1px solid var(--border);
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 14px;
+      margin-bottom: 18px;
+    }
+    .auth-tab {
+      border: none;
+      background: transparent;
+      padding: 10px;
+      border-radius: 11px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .auth-tab.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+
+    .avatar-picker {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 16px;
+      gap: 8px;
+    }
+    .avatar-picker label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+      cursor: pointer;
+      background: var(--primary-soft);
+      padding: 6px 14px;
+      border-radius: 20px;
+    }
+
+    .error-msg {
+      background: #fdecec;
+      color: var(--danger);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    /* Top Header */
+    .top-bar {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .top-bar-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .top-bar-title {
+      font-size: 18px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .top-bar-sub {
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .logout-btn {
+      background: rgba(255,255,255,0.16);
+      color: #fff;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Main Content */
+    .main-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--muted);
+      margin: 12px 2px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .list-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: background 0.15s;
+    }
+    .list-item.clickable { cursor: pointer; }
+    .list-item.clickable:hover { background: #fcfbff; }
+
+    .item-body {
+      flex: 1;
+      min-width: 0;
+    }
+    .item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 3px;
+    }
+    .item-name {
+      font-size: 15px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .item-time {
+      font-size: 11px;
+      color: var(--muted);
+      flex-shrink: 0;
+      font-weight: 600;
+    }
+    .item-sub {
+      font-size: 13px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    .empty-state strong {
+      display: block;
+      color: var(--text);
+      font-size: 16px;
+      margin-bottom: 4px;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 8px 12px;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      padding: 8px;
+      border-radius: 14px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      position: relative;
+    }
+    .nav-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .badge {
+      position: absolute;
+      top: 4px;
+      left: 26%;
+      background: var(--accent);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 800;
+      min-width: 20px;
+      height: 20px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 5px;
+    }
+
+    /* Chat Screen */
+    .chat-screen {
+      position: absolute;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      z-index: 20;
+    }
+    .back-btn {
+      background: rgba(255,255,255,0.16);
+      border: none;
+      color: #fff;
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .messages-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 78%;
+    }
+    .msg-row.mine {
+      align-self: flex-start; /* اليمين في RTL */
+    }
+    .msg-row.theirs {
+      align-self: flex-end; /* الشمال في RTL */
+    }
+
+    .msg-bubble {
+      padding: 10px 14px;
+      border-radius: 18px;
+      font-size: 14.5px;
+      line-height: 1.5;
+      word-wrap: break-word;
+      white-space: pre-wrap;
+    }
+    .msg-row.mine .msg-bubble {
+      background: var(--primary);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .msg-row.theirs .msg-bubble {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+    .msg-time {
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-top: 3px;
+      padding: 0 4px;
+    }
+    .msg-row.theirs .msg-time { text-align: left; }
+
+    .chat-input-bar {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .chat-input {
+      flex: 1;
+      border: 1.5px solid var(--border);
+      border-radius: 22px;
+      padding: 10px 16px;
+      font-family: inherit;
+      font-size: 14.5px;
+      outline: none;
+      background: var(--bg);
+    }
+    .chat-input:focus { border-color: var(--primary); background: #fff; }
+    .send-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: var(--accent);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(255, 193, 69, 0.4);
+    }
+    .send-btn:active { transform: scale(0.95); }
+
+    .loading-overlay {
+      position: absolute;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      z-index: 50;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .spinner {
+      width: 38px;
+      height: 38px;
+      border: 4px solid var(--primary-soft);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- تنبيه في حالة عدم وضع بيانات Firebase -->
+    <div id="configBanner" class="config-banner hidden">
+      تنبيه: من فضلك ضعي بيانات مشروع Firebase (firebaseConfig) داخل الكود عشان قاعدة البيانات تشتغل.
+    </div>
+
+    <!-- شاشة التحميل -->
+    <div id="loadingOverlay" class="loading-overlay">
+      <div class="spinner"></div>
+      <div>جاري تحميل "مع الأصدقاء"...</div>
+    </div>
+
+    <!-- 1. شاشة تسجيل الدخول / حساب جديد -->
+    <section id="authScreen" class="auth-screen hidden">
+      <div class="brand-header">
+        <div class="brand-logo">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-3 9H7V9h10v2zm-4 4H7v-2h6v2z"/>
+          </svg>
+        </div>
+        <h1>مع الأصدقاء</h1>
+        <p>تواصل مع أصدقائك بسهولة وفي لحظتها</p>
+      </div>
+
+      <div class="auth-card">
+        <div class="auth-tabs">
+          <button id="tabLoginBtn" class="auth-tab active" type="button">تسجيل الدخول</button>
+          <button id="tabSignupBtn" class="auth-tab" type="button">حساب جديد</button>
+        </div>
+
+        <div id="authError" class="error-msg hidden"></div>
+
+        <form id="authForm">
+          <!-- حقول الحساب الجديد فقط -->
+          <div id="signupFields" class="hidden">
+            <div class="avatar-picker">
+              <div id="avatarPreviewBox" class="avatar avatar-lg">؟</div>
+              <input id="avatarInput" type="file" accept="image/*" class="hidden" />
+              <label for="avatarInput">اختيار صورة شخصية</label>
+            </div>
+
+            <div class="input-group">
+              <label class="input-label" for="usernameInput">اسم المستخدم (فريد للبحث)</label>
+              <input id="usernameInput" class="input" type="text" placeholder="مثال: سارة_أحمد" autocomplete="username" />
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label class="input-label" for="emailInput">البريد الإلكتروني</label>
+            <input id="emailInput" class="input" type="email" placeholder="name@example.com" required autocomplete="email" />
+          </div>
+
+          <div class="input-group">
+            <label class="input-label" for="passwordInput">كلمة المرور</label>
+            <input id="passwordInput" class="input" type="password" placeholder="6 أحرف أو أرقام على الأقل" required autocomplete="current-password" />
+          </div>
+
+          <button id="authSubmitBtn" type="submit" class="btn btn-primary btn-full">دخول</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 2. الشاشة الرئيسية (المحادثات + الأصدقاء) -->
+    <section id="mainScreen" class="hidden" style="display:flex; flex-direction:column; flex:1; overflow:hidden;">
+      <header class="top-bar">
+        <div class="top-bar-user">
+          <div id="myAvatarEl" class="avatar avatar-sm"></div>
+          <div style="min-width:0;">
+            <div class="top-bar-title">مع الأصدقاء</div>
+            <div id="myUsernameEl" class="top-bar-sub"></div>
+          </div>
+        </div>
+        <button id="logoutBtn" class="logout-btn" type="button">خروج</button>
+      </header>
+
+      <!-- تبويب المحادثات -->
+      <main id="chatsTab" class="main-content">
+        <div id="chatsList" class="card-list"></div>
+      </main>
+
+      <!-- تبويب الأصدقاء والبحث -->
+      <main id="friendsTab" class="main-content hidden">
+        <form id="searchForm" class="search-box">
+          <input id="searchInput" class="input" type="text" placeholder="ابحثي باسم المستخدم..." />
+          <button type="submit" class="btn btn-accent">بحث</button>
+        </form>
+        <div id="searchResults" class="card-list"></div>
+
+        <div id="requestsSection" class="hidden">
+          <div class="section-title">طلبات الصداقة الواردة</div>
+          <div id="requestsList" class="card-list"></div>
+        </div>
+
+        <div class="section-title">أصدقائي</div>
+        <div id="friendsList" class="card-list"></div>
+      </main>
+
+      <nav class="bottom-nav">
+        <button id="navChatsBtn" class="nav-btn active" type="button">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/>
+          </svg>
+          <span>المحادثات</span>
+        </button>
+        <button id="navFriendsBtn" class="nav-btn" type="button">
+          <span id="requestsBadge" class="badge hidden">0</span>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+          </svg>
+          <span>الأصدقاء</span>
+        </button>
+      </nav>
+    </section>
+
+    <!-- 3. شاشة المحادثة بين شخصين -->
+    <section id="chatScreen" class="chat-screen hidden">
+      <header class="top-bar">
+        <div class="top-bar-user">
+          <button id="backToChatsBtn" class="back-btn" type="button" aria-label="رجوع">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+          <div id="chatPartnerAvatar" class="avatar avatar-sm"></div>
+          <div id="chatPartnerName" class="top-bar-title"></div>
+        </div>
+      </header>
+
+      <div id="messagesArea" class="messages-area"></div>
+
+      <form id="sendMsgForm" class="chat-input-bar">
+        <input id="msgInput" class="chat-input" type="text" placeholder="اكتبي رسالتك هنا..." autocomplete="off" />
+        <button type="submit" class="send-btn" aria-label="إرسال">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="transform: rotate(180deg);">
+            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+          </svg>
+        </button>
+      </form>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+    import {
+      getAuth,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      getDoc,
+      getDocs,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      collection,
+      query,
+      where,
+      orderBy,
+      onSnapshot,
+      serverTimestamp
+    } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+
+    // =========================================================================
+    // ضعي بيانات مشروع Firebase الخاصة بكِ هنا
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "PUT_YOUR_API_KEY_HERE",
+      authDomain: "PUT_YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "PUT_YOUR_PROJECT_ID",
+      storageBucket: "PUT_YOUR_PROJECT_ID.firebasestorage.app",
+      messagingSenderId: "PUT_YOUR_SENDER_ID",
+      appId: "PUT_YOUR_APP_ID"
+    };
+
+    const isConfigured = !firebaseConfig.apiKey.includes("PUT_YOUR_");
+    if (!isConfigured) {
+      document.getElementById('configBanner').classList.remove('hidden');
+    }
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // Elements
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const authScreen = document.getElementById('authScreen');
+    const mainScreen = document.getElementById('mainScreen');
+    const chatScreen = document.getElementById('chatScreen');
+
+    const tabLoginBtn = document.getElementById('tabLoginBtn');
+    const tabSignupBtn = document.getElementById('tabSignupBtn');
+    const signupFields = document.getElementById('signupFields');
+    const authForm = document.getElementById('authForm');
+    const authSubmitBtn = document.getElementById('authSubmitBtn');
+    const authError = document.getElementById('authError');
+
+    const avatarInput = document.getElementById('avatarInput');
+    const avatarPreviewBox = document.getElementById('avatarPreviewBox');
+    const usernameInput = document.getElementById('usernameInput');
+    const emailInput = document.getElementById('emailInput');
+    const passwordInput = document.getElementById('passwordInput');
+
+    const myAvatarEl = document.getElementById('myAvatarEl');
+    const myUsernameEl = document.getElementById('myUsernameEl');
+    const logoutBtn = document.getElementById('logoutBtn');
+
+    const navChatsBtn = document.getElementById('navChatsBtn');
+    const navFriendsBtn = document.getElementById('navFriendsBtn');
+    const chatsTab = document.getElementById('chatsTab');
+    const friendsTab = document.getElementById('friendsTab');
+    const requestsBadge = document.getElementById('requestsBadge');
+
+    const chatsList = document.getElementById('chatsList');
+    const searchForm = document.getElementById('searchForm');
+    const searchInput = document.getElementById('searchInput');
+    const searchResults = document.getElementById('searchResults');
+    const requestsSection = document.getElementById('requestsSection');
+    const requestsList = document.getElementById('requestsList');
+    const friendsList = document.getElementById('friendsList');
+
+    const backToChatsBtn = document.getElementById('backToChatsBtn');
+    const chatPartnerAvatar = document.getElementById('chatPartnerAvatar');
+    const chatPartnerName = document.getElementById('chatPartnerName');
+    const messagesArea = document.getElementById('messagesArea');
+    const sendMsgForm = document.getElementById('sendMsgForm');
+    const msgInput = document.getElementById('msgInput');
+
+    // App State
+    let isSignupMode = false;
+    let isSigningUp = false;
+    let selectedAvatarDataUrl = '';
+    let currentUser = null; // { uid, username, avatar }
+    const userCache = new Map();
+    const chatsMap = new Map();
+    let incomingReqs = [];
+    let outgoingReqs = [];
+    let lastSearchDocs = [];
+    let activeChatId = null;
+    let activePartner = null;
+
+    let unsubChats = null;
+    let unsubInReq = null;
+    let unsubOutReq = null;
+    let unsubMessages = null;
+
+    // Helpers
+    function renderAvatar(el, avatarUrl, username) {
+      el.innerHTML = '';
+      if (avatarUrl) {
+        const img = document.createElement('img');
+        img.src = avatarUrl;
+        img.alt = username || '';
+        img.className = el.className;
+        img.style.border = 'none';
+        el.style.padding = '0';
+        el.style.overflow = 'hidden';
+        el.appendChild(img);
+      } else {
+        el.textContent = (username || '؟').trim().charAt(0).toUpperCase();
+      }
+    }
+
+    function formatTime(ts) {
+      if (!ts || typeof ts.toDate !== 'function') return 'الآن';
+      const date = ts.toDate();
+      const now = new Date();
+      const sameDay = date.toDateString() === now.toDateString();
+      if (sameDay) {
+        return date.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+      }
+      return date.toLocaleDateString('ar-EG', { month: 'short', day: 'numeric' });
+    }
+
+    function compressImage(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const max = 160;
+            let w = img.width;
+            let h = img.height;
+            if (w > h) {
+              if (w > max) { h = Math.round((h * max) / w); w = max; }
+            } else {
+              if (h > max) { w = Math.round((w * max) / h); h = max; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', 0.72));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function translateAuthError(code) {
+      const map = {
+        'auth/email-already-in-use': 'البريد الإلكتروني ده مسجل بالفعل.',
+        'auth/invalid-email': 'صيغة البريد الإلكتروني غير صحيحة.',
+        'auth/weak-password': 'كلمة المرور ضعيفة (لازم 6 أحرف على الأقل).',
+        'auth/user-not-found': 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+        'auth/wrong-password': 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+        'auth/invalid-credential': 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+        'auth/too-many-requests': 'محاولات كتير غلط، استني شوية وجربي تاني.'
+      };
+      return map[code] || 'حصل خطأ غير متوقع، تأكدي من الاتصال وإعدادات Firebase.';
+    }
+
+    function showAuthError(msg) {
+      authError.textContent = msg;
+      authError.classList.remove('hidden');
+    }
+
+    function clearAuthError() {
+      authError.classList.add('hidden');
+      authError.textContent = '';
+    }
+
+    async function getUserProfile(uid) {
+      if (userCache.has(uid)) return userCache.get(uid);
+      const snap = await getDoc(doc(db, 'users', uid));
+      if (snap.exists()) {
+        const data = snap.data();
+        userCache.set(uid, data);
+        return data;
+      }
+      return { uid, username: 'مستخدم', avatar: '' };
+    }
+
+    function getChatId(uid1, uid2) {
+      return [uid1, uid2].sort().join('_');
+    }
+
+    // Auth Tabs
+    tabLoginBtn.addEventListener('click', () => {
+      isSignupMode = false;
+      tabLoginBtn.classList.add('active');
+      tabSignupBtn.classList.remove('active');
+      signupFields.classList.add('hidden');
+      authSubmitBtn.textContent = 'دخول';
+      clearAuthError();
+    });
+
+    tabSignupBtn.addEventListener('click', () => {
+      isSignupMode = true;
+      tabSignupBtn.classList.add('active');
+      tabLoginBtn.classList.remove('active');
+      signupFields.classList.remove('hidden');
+      authSubmitBtn.textContent = 'إنشاء الحساب';
+      clearAuthError();
+    });
+
+    avatarInput.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        selectedAvatarDataUrl = await compressImage(file);
+        renderAvatar(avatarPreviewBox, selectedAvatarDataUrl, usernameInput.value);
+      } catch {
+        showAuthError('مقدرناش نقرأ الصورة، اختاري صورة تانية.');
+      }
+    });
+
+    // Auth Submit
+    authForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!isConfigured) {
+        showAuthError('لازم تضيفي بيانات Firebase في الكود الأول.');
+        return;
+      }
+      clearAuthError();
+      const email = emailInput.value.trim();
+      const password = passwordInput.value;
+
+      authSubmitBtn.disabled = true;
+      try {
+        if (isSignupMode) {
+          const username = usernameInput.value.trim();
+          const usernameLower = username.toLowerCase();
+          if (username.length < 3) {
+            showAuthError('اسم المستخدم لازم يكون 3 حروف على الأقل.');
+            authSubmitBtn.disabled = false;
+            return;
+          }
+
+          isSigningUp = true;
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          const uid = cred.user.uid;
+
+          try {
+            const unameRef = doc(db, 'usernames', usernameLower);
+            const unameSnap = await getDoc(unameRef);
+            if (unameSnap.exists()) {
+              await cred.user.delete();
+              isSigningUp = false;
+              showAuthError('اسم المستخدم ده محجوز، اختاري اسم تاني.');
+              authSubmitBtn.disabled = false;
+              return;
+            }
+
+            await setDoc(unameRef, { uid });
+            const profile = {
+              uid,
+              username,
+              usernameLower,
+              avatar: selectedAvatarDataUrl || '',
+              createdAt: serverTimestamp()
+            };
+            await setDoc(doc(db, 'users', uid), profile);
+            userCache.set(uid, profile);
+            isSigningUp = false;
+            await startSession(cred.user);
+          } catch (innerErr) {
+            isSigningUp = false;
+            throw innerErr;
+          }
+        } else {
+          await signInWithEmailAndPassword(auth, email, password);
+        }
+      } catch (err) {
+        showAuthError(translateAuthError(err.code));
+      } finally {
+        authSubmitBtn.disabled = false;
+      }
+    });
+
+    logoutBtn.addEventListener('click', async () => {
+      closeChatScreen();
+      cleanupListeners();
+      await signOut(auth);
+    });
+
+    // Bottom Navigation
+    navChatsBtn.addEventListener('click', () => {
+      navChatsBtn.classList.add('active');
+      navFriendsBtn.classList.remove('active');
+      chatsTab.classList.remove('hidden');
+      friendsTab.classList.add('hidden');
+    });
+
+    navFriendsBtn.addEventListener('click', () => {
+      navFriendsBtn.classList.add('active');
+      navChatsBtn.classList.remove('active');
+      friendsTab.classList.remove('hidden');
+      chatsTab.classList.add('hidden');
+    });
+
+    // Search Users
+    searchForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const q = searchInput.value.trim().toLowerCase();
+      if (!q) {
+        lastSearchDocs = [];
+        renderSearchResults();
+        return;
+      }
+
+      searchResults.innerHTML = '<div class="empty-state">جاري البحث...</div>';
+      try {
+        const usersQuery = query(
+          collection(db, 'users'),
+          where('usernameLower', '>=', q),
+          where('usernameLower', '<=', q + '\uf8ff')
+        );
+        const snap = await getDocs(usersQuery);
+        lastSearchDocs = snap.docs
+          .map(d => d.data())
+          .filter(u => u.uid !== currentUser.uid);
+        renderSearchResults();
+      } catch {
+        searchResults.innerHTML = '<div class="empty-state">حصل خطأ أثناء البحث.</div>';
+      }
+    });
+
+    function getRelationWith(otherUid) {
+      const inc = incomingReqs.find(r => r.fromUid === otherUid);
+      const out = outgoingReqs.find(r => r.toUid === otherUid);
+      if ((inc && inc.status === 'accepted') || (out && out.status === 'accepted')) {
+        return { type: 'friends' };
+      }
+      if (inc && inc.status === 'pending') {
+        return { type: 'incoming', req: inc };
+      }
+      if (out && out.status === 'pending') {
+        return { type: 'outgoing', req: out };
+      }
+      return { type: 'none' };
+    }
+
+    function renderSearchResults() {
+      searchResults.innerHTML = '';
+      if (!searchInput.value.trim()) return;
+      if (lastSearchDocs.length === 0) {
+        searchResults.innerHTML = '<div class="empty-state" style="padding:18px;">مفيش مستخدم بالاسم ده.</div>';
+        return;
+      }
+
+      lastSearchDocs.forEach(user => {
+        userCache.set(user.uid, user);
+        const rel = getRelationWith(user.uid);
+        const item = document.createElement('div');
+        item.className = 'list-item';
+
+        const av = document.createElement('div');
+        av.className = 'avatar';
+        renderAvatar(av, user.avatar, user.username);
+
+        const body = document.createElement('div');
+        body.className = 'item-body';
+        const name = document.createElement('div');
+        name.className = 'item-name';
+        name.textContent = user.username;
+        body.appendChild(name);
+
+        const actionWrap = document.createElement('div');
+        actionWrap.style.display = 'flex';
+        actionWrap.style.gap = '6px';
+
+        if (rel.type === 'friends') {
+          const btn = document.createElement('button');
+          btn.className = 'btn btn-primary btn-sm';
+          btn.textContent = 'محادثة';
+          btn.onclick = () => openChatWith(user);
+          actionWrap.appendChild(btn);
+        } else if (rel.type === 'outgoing') {
+          const btn = document.createElement('button');
+          btn.className = 'btn btn-soft btn-sm';
+          btn.textContent = 'تم الإرسال';
+          btn.onclick = () => cancelOrRejectRequest(rel.req.id);
+          actionWrap.appendChild(btn);
+        } else if (rel.type === 'incoming') {
+          const acc = document.createElement('button');
+          acc.className = 'btn btn-accent btn-sm';
+          acc.textContent = 'قبول';
+          acc.onclick = () => acceptRequest(rel.req);
+          actionWrap.appendChild(acc);
+        } else {
+          const btn = document.createElement('button');
+          btn.className = 'btn btn-primary btn-sm';
+          btn.textContent = 'إضافة صديق';
+          btn.onclick = () => sendFriendRequest(user.uid);
+          actionWrap.appendChild(btn);
+        }
+
+        item.append(av, body, actionWrap);
+        searchResults.appendChild(item);
+      });
+    }
+
+    async function sendFriendRequest(toUid) {
+      const reqId = `${currentUser.uid}_${toUid}`;
+      await setDoc(doc(db, 'friendRequests', reqId), {
+        fromUid: currentUser.uid,
+        toUid,
+        status: 'pending',
+        createdAt: serverTimestamp()
+      });
+    }
+
+    async function acceptRequest(req) {
+      await updateDoc(doc(db, 'friendRequests', req.id), { status: 'accepted' });
+      const chatId = getChatId(req.fromUid, req.toUid);
+      if (!chatsMap.has(chatId)) {
+        await setDoc(doc(db, 'chats', chatId), {
+          participants: [req.fromUid, req.toUid].sort(),
+          lastMessage: '',
+          lastMessageSenderId: '',
+          lastMessageAt: serverTimestamp()
+        }, { merge: true });
+      }
+    }
+
+    async function cancelOrRejectRequest(reqId) {
+      await deleteDoc(doc(db, 'friendRequests', reqId));
+    }
+
+    async function renderRequestsAndFriends() {
+      const pending = incomingReqs.filter(r => r.status === 'pending');
+      if (pending.length > 0) {
+        requestsBadge.textContent = pending.length;
+        requestsBadge.classList.remove('hidden');
+        requestsSection.classList.remove('hidden');
+      } else {
+        requestsBadge.classList.add('hidden');
+        requestsSection.classList.add('hidden');
+      }
+
+      requestsList.innerHTML = '';
+      for (const req of pending) {
+        const user = await getUserProfile(req.fromUid);
+        const item = document.createElement('div');
+        item.className = 'list-item';
+
+        const av = document.createElement('div');
+        av.className = 'avatar';
+        renderAvatar(av, user.avatar, user.username);
+
+        const body = document.createElement('div');
+        body.className = 'item-body';
+        const name = document.createElement('div');
+        name.className = 'item-name';
+        name.textContent = user.username;
+        const sub = document.createElement('div');
+        sub.className = 'item-sub';
+        sub.textContent = 'عايز يبقى صديقك';
+        body.append(name, sub);
+
+        const actions = document.createElement('div');
+        actions.style.display = 'flex';
+        actions.style.gap = '6px';
+
+        const accBtn = document.createElement('button');
+        accBtn.className = 'btn btn-accent btn-sm';
+        accBtn.textContent = 'قبول';
+        accBtn.onclick = () => acceptRequest(req);
+
+        const rejBtn = document.createElement('button');
+        rejBtn.className = 'btn btn-danger-soft btn-sm';
+        rejBtn.textContent = 'رفض';
+        rejBtn.onclick = () => cancelOrRejectRequest(req.id);
+
+        actions.append(accBtn, rejBtn);
+        item.append(av, body, actions);
+        requestsList.appendChild(item);
+      }
+
+      // Accepted friends
+      const friendUids = new Set();
+      incomingReqs.filter(r => r.status === 'accepted').forEach(r => friendUids.add(r.fromUid));
+      outgoingReqs.filter(r => r.status === 'accepted').forEach(r => friendUids.add(r.toUid));
+
+      friendsList.innerHTML = '';
+      if (friendUids.size === 0) {
+        friendsList.innerHTML = '<div class="empty-state"><strong>لسه مفيش أصدقاء</strong>ابحثي عن أصحابك فوق باسم المستخدم وابعتي لهم طلب صداقة.</div>';
+      } else {
+        for (const uid of friendUids) {
+          const user = await getUserProfile(uid);
+          const item = document.createElement('div');
+          item.className = 'list-item clickable';
+          item.onclick = () => openChatWith(user);
+
+          const av = document.createElement('div');
+          av.className = 'avatar';
+          renderAvatar(av, user.avatar, user.username);
+
+          const body = document.createElement('div');
+          body.className = 'item-body';
+          const name = document.createElement('div');
+          name.className = 'item-name';
+          name.textContent = user.username;
+          body.appendChild(name);
+
+          const chatBtn = document.createElement('button');
+          chatBtn.className = 'btn btn-soft btn-sm';
+          chatBtn.textContent = 'محادثة';
+
+          item.append(av, body, chatBtn);
+          friendsList.appendChild(item);
+        }
+      }
+
+      renderSearchResults();
+    }
+
+    async function renderChatsList() {
+      const chats = Array.from(chatsMap.values()).sort((a, b) => {
+        const ta = a.lastMessageAt?.toMillis ? a.lastMessageAt.toMillis() : 0;
+        const tb = b.lastMessageAt?.toMillis ? b.lastMessageAt.toMillis() : 0;
+        return tb - ta;
+      });
+
+      chatsList.innerHTML = '';
+      if (chats.length === 0) {
+        chatsList.innerHTML = '<div class="empty-state"><strong>مفيش محادثات لسه</strong>روحي لتبويب "الأصدقاء" تحت، ضيفي صديق وابدئي الدردشة!</div>';
+        return;
+      }
+
+      for (const chat of chats) {
+        const partnerUid = chat.participants.find(id => id !== currentUser.uid);
+        if (!partnerUid) continue;
+        const partner = await getUserProfile(partnerUid);
+
+        const item = document.createElement('div');
+        item.className = 'list-item clickable';
+        item.onclick = () => openChatWith(partner);
+
+        const av = document.createElement('div');
+        av.className = 'avatar';
+        renderAvatar(av, partner.avatar, partner.username);
+
+        const body = document.createElement('div');
+        body.className = 'item-body';
+
+        const top = document.createElement('div');
+        top.className = 'item-top';
+
+        const name = document.createElement('div');
+        name.className = 'item-name';
+        name.textContent = partner.username;
+
+        const time = document.createElement('div');
+        time.className = 'item-time';
+        time.textContent = chat.lastMessage ? formatTime(chat.lastMessageAt) : '';
+
+        top.append(name, time);
+
+        const sub = document.createElement('div');
+        sub.className = 'item-sub';
+        if (chat.lastMessage) {
+          sub.textContent = (chat.lastMessageSenderId === currentUser.uid ? 'أنت: ' : '') + chat.lastMessage;
+        } else {
+          sub.textContent = 'ابدئي المحادثة الآن...';
+        }
+
+        body.append(top, sub);
+        item.append(av, body);
+        chatsList.appendChild(item);
+      }
+    }
+
+    // Chat Room
+    async function openChatWith(partner) {
+      activePartner = partner;
+      activeChatId = getChatId(currentUser.uid, partner.uid);
+
+      if (!chatsMap.has(activeChatId)) {
+        await setDoc(doc(db, 'chats', activeChatId), {
+          participants: [currentUser.uid, partner.uid].sort(),
+          lastMessage: '',
+          lastMessageSenderId: '',
+          lastMessageAt: serverTimestamp()
+        }, { merge: true });
+      }
+
+      renderAvatar(chatPartnerAvatar, partner.avatar, partner.username);
+      chatPartnerName.textContent = partner.username;
+      messagesArea.innerHTML = '';
+      chatScreen.classList.remove('hidden');
+
+      if (unsubMessages) unsubMessages();
+      const msgsQuery = query(
+        collection(db, 'chats', activeChatId, 'messages'),
+        orderBy('createdAt', 'asc')
+      );
+
+      unsubMessages = onSnapshot(msgsQuery, (snap) => {
+        messagesArea.innerHTML = '';
+        if (snap.empty) {
+          messagesArea.innerHTML = '<div class="empty-state">ابعتي أول رسالة لصديقك!</div>';
+          return;
+        }
+
+        snap.docs.forEach(d => {
+          const msg = d.data();
+          const isMine = msg.senderId === currentUser.uid;
+          const row = document.createElement('div');
+          row.className = `msg-row ${isMine ? 'mine' : 'theirs'}`;
+
+          const bubble = document.createElement('div');
+          bubble.className = 'msg-bubble';
+          bubble.textContent = msg.text;
+
+          const time = document.createElement('div');
+          time.className = 'msg-time';
+          time.textContent = formatTime(msg.createdAt);
+
+          row.append(bubble, time);
+          messagesArea.appendChild(row);
+        });
+
+        messagesArea.scrollTop = messagesArea.scrollHeight;
+      });
+    }
+
+    function closeChatScreen() {
+      chatScreen.classList.add('hidden');
+      if (unsubMessages) {
+        unsubMessages();
+        unsubMessages = null;
+      }
+      activeChatId = null;
+      activePartner = null;
+    }
+
+    backToChatsBtn.addEventListener('click', closeChatScreen);
+
+    sendMsgForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = msgInput.value.trim();
+      if (!text || !activeChatId) return;
+
+      msgInput.value = '';
+      const chatId = activeChatId;
+      const partnerUid = activePartner.uid;
+
+      await addDoc(collection(db, 'chats', chatId, 'messages'), {
+        senderId: currentUser.uid,
+        text,
+        createdAt: serverTimestamp()
+      });
+
+      await setDoc(doc(db, 'chats', chatId), {
+        participants: [currentUser.uid, partnerUid].sort(),
+        lastMessage: text,
+        lastMessageSenderId: currentUser.uid,
+        lastMessageAt: serverTimestamp()
+      }, { merge: true });
+    });
+
+    // Session & Listeners
+    function cleanupListeners() {
+      if (unsubChats) { unsubChats(); unsubChats = null; }
+      if (unsubInReq) { unsubInReq(); unsubInReq = null; }
+      if (unsubOutReq) { unsubOutReq(); unsubOutReq = null; }
+      if (unsubMessages) { unsubMessages(); unsubMessages = null; }
+      chatsMap.clear();
+      incomingReqs = [];
+      outgoingReqs = [];
+    }
+
+    async function startSession(firebaseUser) {
+      cleanupListeners();
+      const profile = await getUserProfile(firebaseUser.uid);
+      currentUser = profile;
+
+      renderAvatar(myAvatarEl, profile.avatar, profile.username);
+      myUsernameEl.textContent = '@' + profile.username;
+
+      // 1. محادثات المستخدم فقط
+      const chatsQ = query(
+        collection(db, 'chats'),
+        where('participants', 'array-contains', currentUser.uid)
+      );
+      unsubChats = onSnapshot(chatsQ, (snap) => {
+        chatsMap.clear();
+        snap.docs.forEach(d => chatsMap.set(d.id, { id: d.id, ...d.data() }));
+        renderChatsList();
+      });
+
+      // 2. طلبات الصداقة الواردة
+      const inQ = query(
+        collection(db, 'friendRequests'),
+        where('toUid', '==', currentUser.uid)
+      );
+      unsubInReq = onSnapshot(inQ, (snap) => {
+        incomingReqs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderRequestsAndFriends();
+      });
+
+      // 3. طلبات الصداقة المرسلة
+      const outQ = query(
+        collection(db, 'friendRequests'),
+        where('fromUid', '==', currentUser.uid)
+      );
+      unsubOutReq = onSnapshot(outQ, (snap) => {
+        outgoingReqs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderRequestsAndFriends();
+      });
+
+      authScreen.classList.add('hidden');
+      mainScreen.classList.remove('hidden');
+      loadingOverlay.classList.add('hidden');
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (isSigningUp) return;
+      if (user) {
+        await startSession(user);
+      } else {
+        cleanupListeners();
+        currentUser = null;
+        mainScreen.classList.add('hidden');
+        chatScreen.classList.add('hidden');
+        authScreen.classList.remove('hidden');
+        loadingOverlay.classList.add('hidden');
+      }
+    });
+  </script>
+</body>
+</html>
