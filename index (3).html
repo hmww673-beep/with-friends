@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#5b3fd1">
+<title>مع الأصدقاء</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,sans-serif;background:#fff;color:#1d1736}
+#app{height:100dvh;max-width:520px;margin:auto;display:flex;flex-direction:column}
+header{background:#5b3fd1;color:#fff;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;display:flex;gap:10px;align-items:center}
+h1{font-size:1.3rem;flex:1}
+main{flex:1;overflow:auto;padding:12px}
+input,button{font:inherit;padding:11px 14px;border-radius:12px;border:1px solid #d5d0ea}
+input{width:100%;min-width:0}
+button{background:#ffc145;border:0;color:#1d1736;font-weight:700}
+.link{background:none;color:inherit;padding:6px}
+form.col{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #eee}
+.grow{flex:1;min-width:0}
+.sub{color:#6b6685;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av{width:46px;height:46px;border-radius:50%;background:#ffc145;color:#1d1736;display:grid;place-items:center;font-weight:700;object-fit:cover;flex:none}
+.msg{max-width:80%;width:fit-content;padding:8px 12px;border-radius:16px;margin:6px 0;background:#efecfa;white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext}
+.mine{background:#5b3fd1;color:#fff;margin-inline-start:auto}
+.msg small{display:block;opacity:.7;font-size:.7rem}
+footer{display:flex;gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
+h1{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header button,header .av,footer button{flex:none}
+footer input{flex:1}
+.msg img{display:block;max-width:100%;border-radius:10px}
+.msg audio{display:block;width:220px;max-width:100%}
+</style>
+</head>
+<body>
+<div id="app">جارٍ التحميل…</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// ← ضع بيانات مشروعك هنا (المفتاح العام فقط، وليس السري)
+const URL_ = 'https://cxoyxsysznklavaiywnh.supabase.co';
+const KEY = 'sb_publishable_sF0kdJar-qZ30jyOIK068g_2n_8s182';
+
+const app = document.getElementById('app');
+let recorder = null;
+// الصور والصوت بتترفع على التخزين، والرسالة بتحمل اللينك
+const mediaKind = body => !body.startsWith(URL_ + '/storage/v1/object/public/avatars/') ? null
+  : body.endsWith('.jpg') ? 'img' : /\.(webm|m4a)$/.test(body) ? 'audio' : null;
+const preview = body => ({img: '📷 صورة', audio: '🎤 رسالة صوتية'})[mediaKind(body)] || body;
+const content = body => {
+  const kind = mediaKind(body);
+  if (kind === 'img') return el('img', {src: body, alt: 'صورة'});
+  if (kind === 'audio') return el('audio', {src: body, controls: true, preload: 'metadata'});
+  return body;
+};
+
+async function sendMedia(to, blob, ext) {
+  const path = `${me.id}/m-${crypto.randomUUID()}.${ext}`;
+  const up = await db.storage.from('avatars').upload(path, blob, {contentType: blob.type});
+  if (up.error) return alert('تعذر الرفع: ' + up.error.message);
+  const body = db.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+  const {error} = await db.from('messages').insert({sender: me.id, receiver: to, body});
+  if (error) return alert('لم تُرسل الرسالة: ' + error.message);
+  notify(to);
+  refresh();
+}
+
+async function shrink(file) {
+  const img = await createImageBitmap(file);
+  const k = Math.min(1, 1280 / Math.max(img.width, img.height));
+  const c = el('canvas', {width: Math.round(img.width * k), height: Math.round(img.height * k)});
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return new Promise(done => c.toBlob(done, 'image/jpeg', 0.8));
+}
+
+function stopRecording(send) {
+  if (!recorder) return;
+  recorder.send = send;
+  recorder.stop();
+  recorder = null;
+}
+
+async function toggleMic(to, button) {
+  if (recorder) { button.textContent = '🎤'; return stopRecording(true); }
+  button.disabled = true;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+    if (screen !== 'chat' || friend.id !== to) return stream.getTracks().forEach(t => t.stop());
+    const rec = new MediaRecorder(stream), parts = [];
+    rec.ondataavailable = e => parts.push(e.data);
+    rec.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      const mp4 = rec.mimeType.includes('mp4');
+      if (rec.send) sendMedia(to, new Blob(parts, {type: mp4 ? 'audio/mp4' : 'audio/webm'}), mp4 ? 'm4a' : 'webm');
+    };
+    rec.start();
+    recorder = rec;
+    button.textContent = '⏹️';
+  } catch (e) {
+    alert('تعذر تشغيل المايك. اسمح بإذن الميكروفون.');
+  } finally {
+    button.disabled = false;
+  }
+}
+const topic = id => 'wf-' + id;
+function notify(to) {
+  fetch('https://ntfy.sh/', {method: 'POST', body: JSON.stringify({
+    topic: topic(to), title: 'مع الأصدقاء', message: 'رسالة جديدة من ' + me.username,
+    priority: 4, click: 'https://hmww673-beep.github.io/with-friends/'
+  })}).catch(console.error);
+}
+let db, me, friend = null, screen = '', timer;
+
+function el(tag, props = {}, ...kids) {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...kids.filter(Boolean));
+  return n;
+}
+const btn = (text, onclick, className = '') => el('button', {textContent: text, onclick, className, type: 'button'});
+const avatar = p => p.avatar_url ? el('img', {src: p.avatar_url, className: 'av', alt: ''}) : el('div', {className: 'av', textContent: p.username[0]});
+const time = t => new Date(t).toLocaleString('ar-EG', new Date(t).toDateString() === new Date().toDateString() ? {hour: 'numeric', minute: '2-digit'} : {day: 'numeric', month: 'short'});
+function check({data, error}) {
+  if (error) { alert('حدث خطأ: ' + error.message); throw error; }
+  return data;
+}
+
+function authView(signup) {
+  screen = 'auth';
+  const name = el('input', {placeholder: 'اسم المستخدم', required: signup, pattern: '[a-zA-Z0-9_ء-ي]{3,20}', title: 'من ٣ إلى ٢٠ حرفًا أو رقمًا بدون مسافات'});
+  const pic = el('input', {type: 'file', accept: 'image/*'});
+  const mail = el('input', {type: 'email', placeholder: 'الإيميل', required: true, dir: 'ltr'});
+  const pass = el('input', {type: 'password', placeholder: 'كلمة السر (٦ أحرف على الأقل)', required: true, minLength: 6});
+  const go = el('button', {textContent: signup ? 'إنشاء الحساب' : 'دخول'});
+  const form = el('form', {className: 'col'}, signup && name, signup && el('label', {}, 'الصورة الشخصية', pic), mail, pass, go,
+    btn(signup ? 'عندي حساب' : 'إنشاء حساب جديد', () => authView(!signup), 'link'));
+  form.onsubmit = async e => {
+    e.preventDefault();
+    go.disabled = true;
+    const creds = {email: mail.value, password: pass.value};
+    const {data, error} = signup
+      ? await db.auth.signUp({...creds, options: {data: {username: name.value.toLowerCase()}}})
+      : await db.auth.signInWithPassword(creds);
+    go.disabled = false;
+    if (error) return alert(signup ? 'تعذر التسجيل. قد يكون اسم المستخدم أو الإيميل مستخدمًا.\n' + error.message : 'تعذر الدخول: ' + error.message);
+    if (!data.session) return alert('افتح رسالة التأكيد في بريدك ثم سجل الدخول.');
+    if (signup && pic.files[0]) await upload(data.user.id, pic.files[0]);
+    start(data.session);
+  };
+  app.replaceChildren(el('header', {}, el('h1', {textContent: 'مع الأصدقاء'})), el('main', {}, form));
+}
+
+async function upload(id, file) {
+  const path = `${id}/${Date.now()}`;
+  check(await db.storage.from('avatars').upload(path, file, {contentType: file.type}));
+  const avatar_url = db.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+  check(await db.from('profiles').update({avatar_url}).eq('id', id));
+  if (me?.id === id) me.avatar_url = avatar_url;
+}
+
+async function start(session) {
+  if (me) return;
+  const profile = check(await db.from('profiles').select().eq('id', session.user.id).single());
+  if (me) return;
+  me = profile;
+  db.channel('live')
+    .on('postgres_changes', {event: '*', schema: 'public', table: 'messages'}, refresh)
+    .on('postgres_changes', {event: '*', schema: 'public', table: 'friendships'}, refresh)
+    .subscribe(s => s === 'SUBSCRIBED' && refresh());
+  home();
+}
+function refresh() {
+  clearTimeout(timer);
+  timer = setTimeout(() => screen === 'home' ? loadList() : screen === 'chat' && loadChat(), 150);
+}
+
+function home() {
+  stopRecording(false);
+  screen = 'home'; friend = null;
+  const file = el('input', {type: 'file', accept: 'image/*', hidden: true});
+  file.onchange = async () => { await upload(me.id, file.files[0]); home(); };
+  const mine = avatar(me); mine.onclick = () => file.click(); mine.title = 'تغيير الصورة';
+  const q = el('input', {placeholder: 'ابحث باسم المستخدم'});
+  const found = el('div');
+  const search = el('form', {className: 'row'}, q, el('button', {textContent: 'بحث'}));
+  search.onsubmit = async e => {
+    e.preventDefault();
+    const p = check(await db.from('profiles').select().eq('username', q.value.trim().toLowerCase()).neq('id', me.id).maybeSingle());
+    if (!p) return found.replaceChildren(el('p', {textContent: 'لا يوجد مستخدم بهذا الاسم'}));
+    const add = btn('إضافة صديق', async () => {
+      const {error} = await db.from('friendships').insert({requester: me.id, addressee: p.id});
+      add.textContent = !error ? 'تم الإرسال' : error.code === '23505' ? 'يوجد طلب أو صداقة بالفعل' : 'تعذر الإرسال';
+      add.disabled = true; refresh();
+    });
+    found.replaceChildren(row(p, '', add));
+  };
+  app.replaceChildren(
+    el('header', {}, mine, el('h1', {textContent: me.username}), file,
+      btn('🔔', () => found.replaceChildren(
+        el('p', {textContent: 'في تطبيق ntfy دوس + واكتب الاسم ده (اضغط مطولًا لنسخه):'}),
+        el('input', {value: topic(me.id), readOnly: true, dir: 'ltr', onfocus: e => e.target.select()})), 'link'),
+      btn('خروج', async () => { await db.auth.signOut(); location.reload(); }, 'link')),
+    el('main', {}, search, found, el('div', {id: 'list'})));
+  loadList();
+}
+const row = (p, sub, ...end) => el('div', {className: 'row'}, avatar(p),
+  el('div', {className: 'grow'}, el('b', {textContent: p.username}), el('div', {className: 'sub', textContent: sub})), ...end);
+
+async function loadList() {
+  const [f, m] = await Promise.all([
+    db.from('friendships').select('*, from:profiles!requester(*), to:profiles!addressee(*)'),
+    db.rpc('last_messages')]);
+  const links = check(f), last = check(m);
+  const box = document.getElementById('list');
+  if (screen !== 'home' || !box) return;
+  const items = links.map(l => {
+    const p = l.requester === me.id ? l.to : l.from;
+    return {l, p, msg: last.find(x => x.sender === p.id || x.receiver === p.id)};
+  }).sort((a, b) => (b.msg?.id || 0) - (a.msg?.id || 0));
+  box.replaceChildren(...items.map(({l, p, msg}) => {
+    if (l.status === 'pending') {
+      if (l.requester === me.id) return row(p, 'في انتظار الموافقة');
+      return row(p, 'طلب صداقة',
+        btn('قبول', async () => { check(await db.from('friendships').update({status: 'accepted'}).eq('id', l.id)); refresh(); }),
+        btn('رفض', async () => { check(await db.from('friendships').delete().eq('id', l.id)); refresh(); }, 'link'));
+    }
+    const r = row(p, msg ? (msg.sender === me.id ? 'أنت: ' : '') + preview(msg.body) : 'ابدأ المحادثة', msg && el('small', {textContent: time(msg.created_at)}));
+    r.onclick = () => chat(p);
+    return r;
+  }));
+  if (!items.length) box.append(el('p', {textContent: 'ابحث عن صديق باسمه لتبدأ.'}));
+}
+
+function chat(p) {
+  screen = 'chat'; friend = p;
+  const input = el('input', {placeholder: 'اكتب رسالة', maxLength: 2000, autocomplete: 'off'});
+  const photo = el('input', {type: 'file', accept: 'image/*', hidden: true});
+  photo.onchange = async () => {
+    const file = photo.files[0];
+    photo.value = '';
+    if (!file) return;
+    try { await sendMedia(p.id, await shrink(file), 'jpg'); }
+    catch (e) { alert('تعذر إرسال الصورة'); }
+  };
+  const mic = btn('🎤', () => toggleMic(p.id, mic));
+  const form = el('form', {}, el('footer', {}, btn('📷', () => photo.click()), mic, input, el('button', {textContent: 'إرسال'})), photo);
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const body = input.value.trim();
+    if (!body) return;
+    input.value = '';
+    const {error} = await db.from('messages').insert({sender: me.id, receiver: p.id, body});
+    if (error) { input.value = body; return alert('لم تُرسل الرسالة'); }
+    notify(p.id);
+    loadChat();
+  };
+  app.replaceChildren(el('header', {}, btn('رجوع', home, 'link'), avatar(p), el('h1', {textContent: p.username})), el('main', {id: 'msgs'}), form);
+  loadChat();
+}
+async function loadChat() {
+  const id = friend.id;
+  const rows = check(await db.from('messages').select()
+    .or(`and(sender.eq.${me.id},receiver.eq.${id}),and(sender.eq.${id},receiver.eq.${me.id})`)
+    .order('id', {ascending: false}).limit(200));
+  const box = document.getElementById('msgs');
+  if (!box || friend?.id !== id) return;
+  // لا نعيد الرسم لو مفيش جديد، عشان الصوت الشغال ما يقفش
+  const sig = rows.map(m => m.id).join();
+  if (box.dataset.sig === sig) return;
+  box.dataset.sig = sig;
+  box.replaceChildren(...rows.reverse().map(m => el('div', {className: 'msg' + (m.sender === me.id ? ' mine' : '')}, content(m.body), el('small', {textContent: time(m.created_at)}))));
+  box.querySelectorAll('img').forEach(i => i.onload = () => box.scrollTop = box.scrollHeight);
+  box.scrollTop = box.scrollHeight;
+}
+
+if (!window.supabase || URL_ === 'PROJECT_URL') {
+  app.textContent = window.supabase ? 'أضف رابط المشروع والمفتاح العام داخل ملف index.html' : 'تعذر التحميل. تأكد من الإنترنت.';
+} else {
+  db = supabase.createClient(URL_, KEY);
+  document.addEventListener('visibilitychange', () => !document.hidden && me && refresh());
+  db.auth.getSession().then(({data}) => data.session ? start(data.session) : authView(false));
+}
+</script>
+</body>
+</html>
